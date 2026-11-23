@@ -1,0 +1,553 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alat Kreator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --paper: #eaf0f4;
+    --panel: #ffffff;
+    --ink: #12202b;
+    --muted: #5b6b78;
+    --line: #cfd9e1;
+    --accent: #0b6e8a;
+    --accent-ink: #ffffff;
+    --pulse: #f2b705;
+    --radius: 14px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; }
+  body {
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Bricolage Grotesque", system-ui, -apple-system, "Segoe UI", sans-serif;
+    line-height: 1.5;
+    min-height: 100vh;
+  }
+  main { max-width: 760px; margin: 0 auto; padding: 28px 18px 56px; }
+  h1 {
+    font-size: clamp(2.2rem, 8vw, 3.6rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+    font-weight: 800;
+    margin: 0 0 12px;
+  }
+  .lead { color: var(--muted); margin: 0 0 24px; max-width: 46ch; }
+
+  .drop {
+    display: block;
+    border: 2px dashed var(--accent);
+    border-radius: var(--radius);
+    background: var(--panel);
+    padding: 44px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .drop:hover, .drop.over { background: #dff0f5; }
+  .drop:focus-within { outline: 3px solid var(--pulse); outline-offset: 3px; }
+  .drop strong { display: block; font-size: 1.15rem; margin-bottom: 4px; }
+  .drop span { color: var(--muted); font-size: .95rem; }
+  .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+
+  #work[hidden], #status[hidden], #drop[hidden] { display: none; }
+
+  #status { margin: 18px 0; }
+  .bar { height: 8px; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .bar > i { display: block; height: 100%; width: 0%; background: var(--accent); transition: width .2s; }
+  #statusText { font-size: .95rem; color: var(--muted); margin: 8px 0 0; }
+
+  /* Pembanding sebelum/sesudah */
+  .stage {
+    position: relative;
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    touch-action: pan-y;
+    user-select: none;
+  }
+  .stage img { display: block; width: 100%; height: auto; max-height: 70vh; object-fit: contain; margin: 0 auto; }
+  .layer { position: absolute; inset: 0; }
+  .layer.after { clip-path: inset(0 0 0 var(--pos, 50%)); }
+  .layer.after .bg { position: absolute; inset: 0; }
+  .layer.after img { position: relative; height: 100%; max-height: none; }
+  .checker {
+    background-color: #fff;
+    background-image:
+      linear-gradient(45deg, #d9e1e7 25%, transparent 25%, transparent 75%, #d9e1e7 75%),
+      linear-gradient(45deg, #d9e1e7 25%, transparent 25%, transparent 75%, #d9e1e7 75%);
+    background-size: 20px 20px;
+    background-position: 0 0, 10px 10px;
+  }
+  .handle {
+    position: absolute; top: 0; bottom: 0; left: var(--pos, 50%);
+    width: 3px; margin-left: -1.5px; background: var(--pulse);
+    pointer-events: none;
+  }
+  .handle::after {
+    content: ""; position: absolute; top: 50%; left: 50%;
+    width: 34px; height: 34px; margin: -17px 0 0 -17px;
+    border-radius: 50%; background: var(--pulse);
+    box-shadow: 0 0 0 4px rgba(18, 32, 43, .18);
+  }
+  .slider {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    opacity: 0; cursor: ew-resize; margin: 0;
+  }
+  .stage:focus-within .handle::after { box-shadow: 0 0 0 4px var(--ink); }
+  .tag {
+    position: absolute; top: 10px; padding: 3px 10px; border-radius: 99px;
+    font-size: .8rem; font-weight: 600; background: rgba(18,32,43,.78); color: #fff;
+    pointer-events: none;
+  }
+  .tag.l { left: 10px; } .tag.r { right: 10px; }
+
+  .controls { margin-top: 18px; display: grid; gap: 16px; }
+  .controls h2 { font-size: 1rem; margin: 0 0 8px; font-weight: 600; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .sw {
+    width: 44px; height: 44px; border-radius: 50%;
+    border: 2px solid var(--line); cursor: pointer; padding: 0;
+    background-clip: padding-box;
+  }
+  .sw[aria-pressed="true"] { border-color: var(--ink); box-shadow: 0 0 0 3px var(--pulse); }
+  .sw:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+  .sw.checker { background-size: 12px 12px; background-position: 0 0, 6px 6px; }
+  input[type="color"].sw { -webkit-appearance: none; appearance: none; background: none; }
+  input[type="color"].sw::-webkit-color-swatch-wrapper { padding: 0; }
+  input[type="color"].sw::-webkit-color-swatch { border: 0; border-radius: 50%; }
+  input[type="color"].sw::-moz-color-swatch { border: 0; border-radius: 50%; }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  button.btn {
+    font: inherit; font-weight: 600; cursor: pointer;
+    padding: 12px 20px; border-radius: 99px; border: 2px solid var(--accent);
+    background: var(--accent); color: var(--accent-ink);
+    min-height: 48px;
+  }
+  button.btn.ghost { background: transparent; color: var(--accent); }
+  button.btn:focus-visible { outline: 3px solid var(--pulse); outline-offset: 3px; }
+  button.btn:disabled { opacity: .5; cursor: not-allowed; }
+
+  .error {
+    background: #fde8e6; border: 1px solid #e7a8a2; color: #7a1f17;
+    border-radius: var(--radius); padding: 12px 14px; margin: 16px 0;
+  }
+  .error[hidden] { display: none; }
+  .tabs { display: flex; gap: 8px; overflow-x: auto; margin: 0 0 20px; padding-bottom: 4px; }
+  .tabs a {
+    white-space: nowrap; display: inline-flex; align-items: center; min-height: 44px;
+    padding: 8px 16px; border-radius: 99px; border: 2px solid var(--line);
+    background: var(--panel); color: var(--ink); text-decoration: none; font-weight: 600;
+  }
+  .tabs a[aria-current="page"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+  .tabs a:focus-visible { outline: 3px solid var(--pulse); outline-offset: 2px; }
+  .fl { display: block; font-weight: 600; margin: 0 0 14px; }
+  .fl textarea, .fl select, #txtOut {
+    display: block; width: 100%; margin-top: 6px; font: inherit; font-weight: 400;
+    padding: 10px 12px; border: 2px solid var(--line); border-radius: 10px;
+    background: var(--panel); color: var(--ink);
+  }
+  #txtOut { margin-bottom: 12px; }
+  .row { display: flex; gap: 18px; }
+  .row input[type="color"] {
+    display: block; margin-top: 6px; width: 64px; height: 44px;
+    border: 2px solid var(--line); border-radius: 10px; padding: 2px; background: var(--panel);
+  }
+  .qr { display: block; width: min(100%, 320px); height: auto; margin: 6px 0 16px; border: 1px solid var(--line); border-radius: 10px; image-rendering: pixelated; }
+  .muted { color: var(--muted); }
+  .share { margin-top: 32px; padding-top: 20px; border-top: 1px solid var(--line); }
+  .share h2 { font-size: 1rem; margin: 0 0 10px; font-weight: 600; }
+  .share-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .share-row a, .share-row button {
+    font: inherit; font-size: .95rem; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-height: 44px; padding: 8px 16px; border-radius: 99px;
+    border: 2px solid var(--line); background: var(--panel); color: var(--ink);
+    text-decoration: none;
+  }
+  .share-row a:hover, .share-row button:hover { border-color: var(--accent); }
+  .share-row a:focus-visible, .share-row button:focus-visible { outline: 3px solid var(--pulse); outline-offset: 2px; }
+  footer { margin-top: 28px; color: var(--muted); font-size: .88rem; }
+  .banner { display: block; margin: 20px auto 0; max-width: 728px; border-radius: 10px; overflow: hidden; line-height: 0; }
+  .banner img { width: 100%; height: auto; }
+  .banner:focus-visible { outline: 3px solid var(--pulse); outline-offset: 3px; }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Alat kreator</h1>
+  <p class="lead">Hapus latar foto, buat QR code, dan ubah suara jadi teks. Semua diproses di perangkat Anda, tanpa unggah ke server.</p>
+
+  <nav class="tabs" aria-label="Pilih alat">
+    <a href="#latar" id="btn-latar">Hapus latar</a>
+    <a href="#qr" id="btn-qr">QR code</a>
+    <a href="#teks" id="btn-teks">Teks otomatis</a>
+  </nav>
+
+  <div id="tab-latar">
+  <label class="drop" id="drop">
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp">
+    <strong>Pilih foto atau seret ke sini</strong>
+    <span>JPG, PNG, atau WebP</span>
+  </label>
+
+  <div class="error" id="error" role="alert" hidden></div>
+
+  <div id="status" hidden>
+    <div class="bar"><i id="barFill"></i></div>
+    <p id="statusText" aria-live="polite">Menyiapkan…</p>
+  </div>
+
+  <section id="work" hidden>
+    <div class="stage" id="stage">
+      <img id="before" alt="Foto asli">
+      <div class="layer after">
+        <div class="bg checker" id="afterBg"></div>
+        <img id="after" alt="Foto tanpa latar">
+      </div>
+      <div class="handle"></div>
+      <span class="tag l">Asli</span>
+      <span class="tag r">Hasil</span>
+      <input class="slider" id="slider" type="range" min="0" max="100" value="50" aria-label="Geser untuk membandingkan foto asli dan hasil">
+    </div>
+
+    <div class="controls">
+      <div>
+        <h2>Latar belakang</h2>
+        <div class="swatches" id="swatches">
+          <button class="sw checker" data-bg="transparent" aria-pressed="true" aria-label="Transparan"></button>
+          <button class="sw" data-bg="#ffffff" style="background:#ffffff" aria-pressed="false" aria-label="Putih"></button>
+          <button class="sw" data-bg="#12202b" style="background:#12202b" aria-pressed="false" aria-label="Hitam"></button>
+          <button class="sw" data-bg="#f2b705" style="background:#f2b705" aria-pressed="false" aria-label="Kuning"></button>
+          <button class="sw" data-bg="#0b6e8a" style="background:#0b6e8a" aria-pressed="false" aria-label="Biru"></button>
+          <input class="sw" type="color" id="custom" value="#e4572e" aria-label="Pilih warna sendiri">
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="download">Simpan PNG</button>
+        <button class="btn ghost" id="again">Pilih foto lain</button>
+      </div>
+    </div>
+  </section>
+
+  </div>
+
+  <section id="tab-qr" hidden>
+    <label class="fl" for="qrText">Isi QR code (link, teks, atau nomor)
+      <textarea id="qrText" rows="3" placeholder="https://contoh.com"></textarea>
+    </label>
+    <div class="row">
+      <label class="fl">Warna kode <input type="color" id="qrFg" value="#12202b"></label>
+      <label class="fl">Warna latar <input type="color" id="qrBg" value="#ffffff"></label>
+    </div>
+    <canvas class="qr" id="qrCanvas" hidden></canvas>
+    <div class="actions"><button class="btn" id="qrDl" disabled>Simpan PNG</button></div>
+  </section>
+
+  <section id="tab-teks" hidden>
+    <label class="fl" for="lang">Bahasa dalam rekaman
+      <select id="lang">
+        <option value="indonesian">Indonesia</option>
+        <option value="english">Inggris</option>
+        <option value="">Deteksi otomatis</option>
+      </select>
+    </label>
+    <label class="drop" id="dropT">
+      <input type="file" id="fileT" accept="audio/*,video/*">
+      <strong>Pilih video atau audio</strong>
+      <span>MP4, MP3, WAV, M4A. Disarankan di bawah 10 menit.</span>
+    </label>
+    <p id="statT" class="muted" aria-live="polite" hidden></p>
+    <div id="outT" hidden>
+      <label class="fl" for="txtOut" style="margin-top:16px">Hasil teks</label>
+      <textarea id="txtOut" rows="9" readonly></textarea>
+      <div class="actions">
+        <button class="btn" id="dlSrt">Simpan subtitle (.srt)</button>
+        <button class="btn ghost" id="dlTxt">Simpan .txt</button>
+        <button class="btn ghost" id="cpTxt">Salin teks</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="share" aria-labelledby="shareTitle">
+    <h2 id="shareTitle">Bagikan alat ini ke teman</h2>
+    <div class="share-row">
+      <button type="button" id="nativeShare" hidden>Bagikan</button>
+      <a id="shWa" target="_blank" rel="noopener">WhatsApp</a>
+      <a id="shTg" target="_blank" rel="noopener">Telegram</a>
+      <a id="shFb" target="_blank" rel="noopener">Facebook</a>
+      <a id="shX" target="_blank" rel="noopener">X</a>
+      <button type="button" id="copyLink">Salin tautan</button>
+    </div>
+  </section>
+
+  <footer>Unduhan pertama memuat model AI (sekitar puluhan MB). Setelah itu tersimpan di cache browser.</footer>
+
+  <a class="banner" href="https://lynk.id/gayuhsasmito" target="_blank" rel="noopener" aria-label="F11 Academy: Bedah Namamu, Petakan Potensimu. Coba sekarang di Lynk.id">
+    <img src="banner.gif" width="728" height="90" alt="F11 Academy: Bedah Namamu, Petakan Potensimu. Numerologi nama dan tanggal lahir bersama Fino. Gratis." loading="lazy">
+  </a>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script type="module">
+  import { removeBackground } from "https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/+esm";
+
+  const $ = (id) => document.getElementById(id);
+  const drop = $("drop"), fileInput = $("file"), statusBox = $("status");
+  const barFill = $("barFill"), statusText = $("statusText"), errorBox = $("error");
+  const work = $("work"), stage = $("stage"), slider = $("slider");
+  const before = $("before"), after = $("after"), afterBg = $("afterBg");
+
+  let resultBlob = null;
+  let resultUrl = null;
+  let originalUrl = null;
+  let currentBg = "transparent";
+
+  function showError(msg) { errorBox.textContent = msg; errorBox.hidden = false; }
+  function clearError() { errorBox.hidden = true; }
+
+  function setPos(v) { stage.style.setProperty("--pos", v + "%"); }
+  slider.addEventListener("input", () => setPos(slider.value));
+
+  function applyBg(bg) {
+    currentBg = bg;
+    afterBg.className = "bg" + (bg === "transparent" ? " checker" : "");
+    afterBg.style.background = bg === "transparent" ? "" : bg;
+    document.querySelectorAll("#swatches .sw[data-bg]").forEach((b) =>
+      b.setAttribute("aria-pressed", String(b.dataset.bg === bg)));
+  }
+  $("swatches").addEventListener("click", (e) => {
+    const b = e.target.closest(".sw[data-bg]");
+    if (b) applyBg(b.dataset.bg);
+  });
+  $("custom").addEventListener("input", (e) => {
+    document.querySelectorAll("#swatches .sw[data-bg]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+    applyBg(e.target.value);
+  });
+
+  async function handleFile(file) {
+    clearError();
+    if (!file || !/^image\/(png|jpeg|webp)$/.test(file.type)) {
+      showError("File harus berupa gambar JPG, PNG, atau WebP.");
+      return;
+    }
+    if (originalUrl) URL.revokeObjectURL(originalUrl);
+    if (resultUrl) URL.revokeObjectURL(resultUrl);
+    originalUrl = URL.createObjectURL(file);
+
+    drop.hidden = true;
+    work.hidden = true;
+    statusBox.hidden = false;
+    barFill.style.width = "0%";
+    statusText.textContent = "Menyiapkan…";
+
+    try {
+      resultBlob = await removeBackground(file, {
+        output: { format: "image/png" },
+        progress: (key, current, total) => {
+          const pct = total ? Math.round((current / total) * 100) : 0;
+          barFill.style.width = pct + "%";
+          statusText.textContent = key.startsWith("fetch")
+            ? "Mengunduh model AI… " + pct + "%"
+            : "Menghapus latar…";
+        },
+      });
+      resultUrl = URL.createObjectURL(resultBlob);
+      before.src = originalUrl;
+      after.src = resultUrl;
+      await Promise.all([before.decode(), after.decode()]);
+      slider.value = 50; setPos(50);
+      applyBg("transparent");
+      statusBox.hidden = true;
+      work.hidden = false;
+    } catch (err) {
+      console.error(err);
+      statusBox.hidden = true;
+      drop.hidden = false;
+      showError("Gagal memproses foto. Coba foto lain, atau periksa koneksi internet untuk mengunduh model.");
+    }
+  }
+
+  fileInput.addEventListener("change", () => { handleFile(fileInput.files[0]); fileInput.value = ""; });
+  ["dragenter", "dragover"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+  ["dragleave", "drop"].forEach((t) => drop.addEventListener(t, (e) => { e.preventDefault(); drop.classList.remove("over"); }));
+  drop.addEventListener("drop", (e) => handleFile(e.dataTransfer.files[0]));
+
+  $("again").addEventListener("click", () => {
+    work.hidden = true;
+    drop.hidden = false;
+    clearError();
+  });
+
+  // Tab
+  const tabs = ["latar", "qr", "teks"];
+  function showTab() {
+    const h = location.hash.slice(1);
+    const cur = tabs.includes(h) ? h : "latar";
+    tabs.forEach((k) => {
+      $("tab-" + k).hidden = k !== cur;
+      const b = $("btn-" + k);
+      if (k === cur) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+    });
+  }
+  addEventListener("hashchange", showTab);
+  showTab();
+
+  function save(name, content, type) {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([content], { type }));
+    a.download = name;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+
+  // QR code
+  const qrCanvas = $("qrCanvas");
+  function drawQr() {
+    const txt = $("qrText").value.trim();
+    if (!txt) { qrCanvas.hidden = true; $("qrDl").disabled = true; return; }
+    try {
+      const q = qrcode(0, "M");
+      q.addData(txt);
+      q.make();
+      const n = q.getModuleCount(), margin = 4;
+      const cell = Math.max(1, Math.floor(1024 / (n + margin * 2)));
+      const size = cell * (n + margin * 2);
+      qrCanvas.width = qrCanvas.height = size;
+      const ctx = qrCanvas.getContext("2d");
+      ctx.fillStyle = $("qrBg").value;
+      ctx.fillRect(0, 0, size, size);
+      ctx.fillStyle = $("qrFg").value;
+      for (let r = 0; r < n; r++)
+        for (let c = 0; c < n; c++)
+          if (q.isDark(r, c)) ctx.fillRect((c + margin) * cell, (r + margin) * cell, cell, cell);
+      qrCanvas.hidden = false;
+      $("qrDl").disabled = false;
+    } catch (err) {
+      qrCanvas.hidden = true;
+      $("qrDl").disabled = true;
+    }
+  }
+  ["qrText", "qrFg", "qrBg"].forEach((id) => $(id).addEventListener("input", drawQr));
+  $("qrDl").addEventListener("click", () => {
+    qrCanvas.toBlob((b) => save("qr-code.png", b, "image/png"), "image/png");
+  });
+
+  // Teks otomatis (Whisper di browser)
+  let asr = null, segs = [];
+  const pad = (n, l = 2) => String(n).padStart(l, "0");
+  const stamp = (s) => {
+    const ms = Math.round(s * 1000);
+    return pad(Math.floor(ms / 3600000)) + ":" + pad(Math.floor(ms / 60000) % 60) + ":" +
+      pad(Math.floor(ms / 1000) % 60) + "," + pad(ms % 1000, 3);
+  };
+  async function transcribe(file) {
+    const st = $("statT");
+    st.hidden = false;
+    $("outT").hidden = true;
+    try {
+      st.textContent = "Membaca audio…";
+      const buf = await file.arrayBuffer();
+      const ac = new AudioContext({ sampleRate: 16000 });
+      const audio = (await ac.decodeAudioData(buf)).getChannelData(0);
+      ac.close();
+      if (!asr) {
+        st.textContent = "Mengunduh model AI…";
+        const { pipeline } = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.0.0/+esm");
+        asr = await pipeline("automatic-speech-recognition", "Xenova/whisper-base", {
+          progress_callback: (p) => {
+            if (p.status === "progress") st.textContent = "Mengunduh model AI… " + Math.round(p.progress) + "%";
+          },
+        });
+      }
+      st.textContent = "Menulis teks… ini bisa memakan beberapa menit.";
+      const lang = $("lang").value;
+      const r = await asr(audio, {
+        chunk_length_s: 30, stride_length_s: 5, return_timestamps: true, task: "transcribe",
+        ...(lang ? { language: lang } : {}),
+      });
+      segs = r.chunks.map((c) => ({ s: c.timestamp[0], e: c.timestamp[1] ?? c.timestamp[0] + 2, t: c.text.trim() }));
+      $("txtOut").value = segs.map((x) => x.t).join(" ");
+      st.hidden = true;
+      $("outT").hidden = false;
+    } catch (err) {
+      console.error(err);
+      st.textContent = "Gagal membuat teks. Coba file yang lebih pendek atau format lain (MP3 atau MP4).";
+    }
+  }
+  $("fileT").addEventListener("change", (e) => {
+    const f = e.target.files[0];
+    e.target.value = "";
+    if (f) transcribe(f);
+  });
+  $("dlSrt").addEventListener("click", () => {
+    const srt = segs.map((x, i) => (i + 1) + "\n" + stamp(x.s) + " --> " + stamp(x.e) + "\n" + x.t + "\n").join("\n");
+    save("subtitle.srt", srt, "text/plain");
+  });
+  $("dlTxt").addEventListener("click", () => save("teks.txt", $("txtOut").value, "text/plain"));
+  $("cpTxt").addEventListener("click", async (e) => {
+    const b = e.currentTarget;
+    try { await navigator.clipboard.writeText($("txtOut").value); b.textContent = "Tersalin"; }
+    catch { b.textContent = "Salin manual dari kotak"; }
+    setTimeout(() => { b.textContent = "Salin teks"; }, 2000);
+  });
+
+  // Bagikan tautan situs
+  const pageUrl = location.origin + location.pathname;
+  const shareText = "Alat kreator gratis: hapus latar foto, buat QR code, dan teks otomatis. Langsung di browser.";
+  const u = encodeURIComponent(pageUrl), t = encodeURIComponent(shareText);
+  $("shWa").href = "https://wa.me/?text=" + encodeURIComponent(shareText + " " + pageUrl);
+  $("shTg").href = "https://t.me/share/url?url=" + u + "&text=" + t;
+  $("shFb").href = "https://www.facebook.com/sharer/sharer.php?u=" + u;
+  $("shX").href = "https://twitter.com/intent/tweet?url=" + u + "&text=" + t;
+
+  if (navigator.share) {
+    const ns = $("nativeShare");
+    ns.hidden = false;
+    ns.addEventListener("click", () => {
+      navigator.share({ title: document.title, text: shareText, url: pageUrl }).catch(() => {});
+    });
+  }
+
+  $("copyLink").addEventListener("click", async (e) => {
+    const btn = e.currentTarget;
+    try {
+      await navigator.clipboard.writeText(pageUrl);
+      btn.textContent = "Tautan tersalin";
+    } catch {
+      btn.textContent = "Salin manual dari kolom alamat";
+    }
+    setTimeout(() => { btn.textContent = "Salin tautan"; }, 2000);
+  });
+
+  $("download").addEventListener("click", async () => {
+    const img = new Image();
+    img.src = resultUrl;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext("2d");
+    if (currentBg !== "transparent") {
+      ctx.fillStyle = currentBg;
+      ctx.fillRect(0, 0, c.width, c.height);
+    }
+    ctx.drawImage(img, 0, 0);
+    c.toBlob((blob) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "foto-tanpa-latar.png";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    }, "image/png");
+  });
+</script>
+</body>
+</html>
