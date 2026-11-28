@@ -177,6 +177,25 @@
   .banner { display: block; margin: 20px auto 0; max-width: 728px; border-radius: 10px; overflow: hidden; line-height: 0; }
   .banner img { width: 100%; height: auto; }
   .banner:focus-visible { outline: 3px solid var(--pulse); outline-offset: 3px; }
+  .howto, .faq { margin-top: 28px; padding: 18px 20px; background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); }
+  .howto h2, .faq h2 { font-size: 1.1rem; margin: 0 0 10px; font-weight: 800; letter-spacing: -0.01em; }
+  .howto ol { margin: 0; padding-left: 1.3em; }
+  .howto li { margin: 0 0 6px; }
+  .howto .tip { margin: 12px 0 0; padding: 10px 12px; border-left: 4px solid var(--pulse); background: var(--paper); border-radius: 6px; font-size: .95rem; }
+  .faq { margin-top: 32px; }
+  .faq .intro { margin: 0 0 12px; color: var(--muted); }
+  .faq details { border-top: 1px solid var(--line); }
+  .faq details:first-of-type { border-top: 0; }
+  .faq summary {
+    cursor: pointer; font-weight: 600; padding: 12px 0; min-height: 44px;
+    list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; font-size: 1.4rem; line-height: 1; color: var(--accent); flex: none; }
+  .faq details[open] summary::after { content: "\2212"; }
+  .faq summary:focus-visible { outline: 3px solid var(--pulse); outline-offset: 2px; }
+  .faq details p { margin: 0 0 14px; color: var(--ink); }
+  .faq ul { margin: 0 0 14px; padding-left: 1.3em; }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -237,6 +256,18 @@
     </div>
   </section>
 
+  <section class="howto" aria-labelledby="howLatar">
+    <h2 id="howLatar">Cara pakai: Hapus latar</h2>
+    <ol>
+      <li>Klik kotak putus-putus untuk memilih foto JPG, PNG, atau WebP. Bisa juga seret fotonya ke kotak itu.</li>
+      <li>Tunggu sampai bilah proses selesai. Pertama kali, model AI diunduh dulu sehingga agak lama. Berikutnya jauh lebih cepat.</li>
+      <li>Geser garis kuning untuk membandingkan foto asli dan hasilnya.</li>
+      <li>Pilih latar belakang: transparan, salah satu warna siap pakai, atau warna pilihanmu lewat lingkaran terakhir.</li>
+      <li>Klik <strong>Simpan PNG</strong>. Klik <strong>Pilih foto lain</strong> untuk mengulang dengan foto baru.</li>
+    </ol>
+    <p class="tip">Tips: hasil terbaik didapat dari foto yang terang dan jelas, dengan objek yang berbeda warna dari latarnya.</p>
+  </section>
+
   </div>
 
   <section id="tab-qr" hidden>
@@ -249,6 +280,17 @@
     </div>
     <canvas class="qr" id="qrCanvas" hidden></canvas>
     <div class="actions"><button class="btn" id="qrDl" disabled>Simpan PNG</button></div>
+
+    <div class="howto">
+      <h2>Cara pakai: QR code</h2>
+      <ol>
+        <li>Ketik atau tempel isi QR di kotak: link, teks, atau nomor.</li>
+        <li>QR code muncul otomatis dan berubah setiap kali isinya diubah.</li>
+        <li>Atur <strong>Warna kode</strong> dan <strong>Warna latar</strong> bila perlu.</li>
+        <li>Klik <strong>Simpan PNG</strong>.</li>
+      </ol>
+      <p class="tip">Tips: pakai warna kode yang lebih gelap dari latar dan jangan dibalik. Coba pindai dengan HP dulu sebelum dicetak.</p>
+    </div>
   </section>
 
   <section id="tab-teks" hidden>
@@ -274,6 +316,63 @@
         <button class="btn ghost" id="cpTxt">Salin teks</button>
       </div>
     </div>
+
+    <div class="howto">
+      <h2>Cara pakai: Teks otomatis</h2>
+      <ol>
+        <li>Pilih <strong>Bahasa dalam rekaman</strong>. Pilih Deteksi otomatis bila bahasanya campur atau tidak yakin.</li>
+        <li>Klik kotak untuk memilih video atau audio (MP4, MP3, WAV, M4A). Disarankan di bawah 10 menit.</li>
+        <li>Tunggu sampai selesai. Pertama kali ada unduhan model AI, lalu penulisan teks bisa memakan beberapa menit. Jangan tutup atau pindah dari halaman ini selama proses.</li>
+        <li>Baca hasilnya di kotak <strong>Hasil teks</strong>. Pilih <strong>Simpan subtitle (.srt)</strong> untuk subtitle video, <strong>Simpan .txt</strong> untuk file teks, atau <strong>Salin teks</strong>.</li>
+      </ol>
+      <p class="tip">Tips: rekaman yang suaranya jelas dan minim bising memberi hasil paling akurat. Periksa ulang nama orang, istilah khusus, dan angka karena bisa salah dengar.</p>
+    </div>
+  </section>
+
+  <section class="faq" id="faq" aria-labelledby="faqTitle">
+    <h2 id="faqTitle">FAQ privasi</h2>
+    <p class="intro">Jawaban singkat tentang apa yang terjadi pada foto, suara, dan teks yang kamu pakai di sini.</p>
+
+    <details>
+      <summary>Apakah foto, audio, atau video saya diunggah ke server?</summary>
+      <p>Tidak. Semua proses berjalan di browser perangkatmu. Foto, rekaman, dan teks QR tidak dikirim ke server kami maupun ke server lain.</p>
+    </details>
+
+    <details>
+      <summary>Lalu apa yang diunduh dari internet?</summary>
+      <p>Hanya program dan model AI yang dibutuhkan alat (penghapus latar, pembuat QR, dan pengenal suara). Ini perlu internet pada pemakaian pertama. Setelah itu model tersimpan di cache browser.</p>
+    </details>
+
+    <details>
+      <summary>Apakah data saya disimpan?</summary>
+      <p>Situs ini tidak punya akun, basis data, atau penyimpanan milikmu. Foto, hasil teks, dan QR hanya ada di memori browser dan hilang saat halaman ditutup atau dimuat ulang. Satu-satunya yang tersimpan adalah model AI di cache browser. Kamu bisa menghapusnya lewat pengaturan browser (hapus data situs atau cache).</p>
+    </details>
+
+    <details>
+      <summary>Apakah ada cookie, iklan, atau pelacak?</summary>
+      <p>Halaman ini tidak memasang cookie, iklan, atau analitik sendiri. Namun halaman dimuat lewat layanan pihak ketiga:</p>
+      <ul>
+        <li>GitHub Pages sebagai tempat hosting.</li>
+        <li>Google Fonts untuk jenis huruf.</li>
+        <li>jsDelivr dan cdnjs untuk program pendukung, serta Hugging Face dan penyedia model lain untuk model AI.</li>
+      </ul>
+      <p>Seperti situs web pada umumnya, layanan itu dapat mencatat alamat IP dan info browser saat file diunduh. Mereka tidak menerima isi foto, audio, atau teksmu.</p>
+    </details>
+
+    <details>
+      <summary>Apakah isi QR code saya rahasia?</summary>
+      <p>QR dibuat di perangkatmu dan isinya tidak dikirim ke mana pun. Tetapi siapa pun yang memindai QR itu bisa membaca isinya. Jangan memasukkan kata sandi atau data sensitif ke dalam QR yang akan dibagikan.</p>
+    </details>
+
+    <details>
+      <summary>Apa yang dikirim tombol Bagikan?</summary>
+      <p>Hanya alamat halaman ini dan kalimat ajakan. File atau hasil kerjamu tidak ikut terkirim. Tombol WhatsApp, Telegram, Facebook, dan X baru membuka layanan masing-masing setelah kamu klik.</p>
+    </details>
+
+    <details>
+      <summary>Amankah dipakai untuk foto pribadi atau dokumen penting?</summary>
+      <p>Karena tidak diunggah, risikonya kecil. Meski begitu, pakailah perangkat dan browser yang kamu percaya, dan hindari komputer umum atau browser dengan ekstensi yang tidak dikenal.</p>
+    </details>
   </section>
 
   <section class="share" aria-labelledby="shareTitle">
